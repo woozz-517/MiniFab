@@ -1,0 +1,25 @@
+{
+  "_설명": "가짜 MES 레시피. 칸은 진짜 MES 레시피 행 형식(RecipeFormat, mes/src/WaferMes/Api.cs /api/recipes)과 같고, 값은 MES 기본 레시피(Data/Db.cs)·README CIRCLE 예시를 옮긴 것이며 실물값이 아님.. 보기 전용 — 수정·새 버전은 MES 웹",
+  "fields": [
+    { "key": "belt_speed_mm_s", "group": "이송", "owner": "R2", "label": "벨트 속도", "unit": "mm/s", "kind": "number" },
+    { "key": "ideal_cycle_s", "group": "OEE", "owner": "R6 MES", "label": "이상 사이클", "unit": "s", "kind": "number" },
+    { "key": "inspect.min_defect_mm2", "group": "검사", "owner": "R3", "label": "최소 불량 면적", "unit": "mm²", "kind": "number" },
+    { "key": "inspect.open_px", "group": "검사", "owner": "R3", "label": "open_px", "unit": "px", "kind": "number" },
+    { "key": "marking", "group": "마킹", "owner": "R5", "label": "마킹 방식", "unit": "", "kind": "choice", "choices": [ "CIRCLE", "DOT" ] },
+    { "key": "spc_n", "group": "SPC", "owner": "R6 MES", "label": "SPC n", "unit": "장", "kind": "number" }
+  ],
+  "recipes": [
+    {
+      "name": "WAFER-8MM", "version": 3, "createdAt": "2026-11-11T09:00:00", "author": "테스트 작업자 1", "note": "",
+      "values": { "belt_speed_mm_s": "32", "ideal_cycle_s": "12", "inspect.min_defect_mm2": "0.12", "inspect.open_px": "7", "marking": "DOT", "spc_n": "3" }
+    },
+    {
+      "name": "WAFER-8MM", "version": 2, "createdAt": "2026-11-10T09:00:00", "author": "-", "note": "벨트 50 mm/s",
+      "values": { "belt_speed_mm_s": "50", "ideal_cycle_s": "12", "inspect.min_defect_mm2": "0.12", "inspect.open_px": "7", "marking": "DOT", "spc_n": "3" }
+    },
+    {
+      "name": "TEST-SLOW", "version": 1, "createdAt": "2026-11-10T09:00:00", "author": "-", "note": "벨트 20 mm/s 시험용",
+      "values": { "belt_speed_mm_s": "20", "ideal_cycle_s": "12", "inspect.min_defect_mm2": "0.12", "inspect.open_px": "7", "marking": "CIRCLE", "spc_n": "3" }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>WpfHmi.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- LineStore·명령 상태를 화면에 바로 바인딩하기 위해 (WPF 의존 없음) -->
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="MQTTnet" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- R1 공통 타입 (팀 저장소 contracts/dotnet, R1 회신: 프로젝트 참조) -->
+    <ProjectReference Include="..\..\..\contracts\dotnet\LineContracts.csproj" />
+  </ItemGroup>
+</Project>
