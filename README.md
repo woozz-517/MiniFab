@@ -1,47 +1,98 @@
-# MiniFab
+<h1 align="center">🏭 MiniFab</h1>
 
-**웨이퍼 모형 검사·분류 라인**
+<p align="center"><strong>웨이퍼 모형 자동 검사·분류 라인</strong></p>
 
-7인 팀 · C# .NET 8, MQTT, USB Serial
+<p align="center"><img alt="C#" src="https://img.shields.io/badge/C%23-512BD4?style=flat&amp;logo=dotnet&amp;logoColor=white"> <img alt=".NET 8" src="https://img.shields.io/badge/.NET%208-512BD4?style=flat&amp;logo=dotnet&amp;logoColor=white"> <img alt="MQTT" src="https://img.shields.io/badge/MQTT-660066?style=flat&amp;logo=mqtt&amp;logoColor=white"> <img alt="WPF" src="https://img.shields.io/badge/WPF-165A91?style=flat&amp;logo=dotnet&amp;logoColor=white"> <img alt="SQLite" src="https://img.shields.io/badge/SQLite-135879?style=flat&amp;logo=sqlite&amp;logoColor=white"></p>
 
-[프로젝트 목록](https://github.com/woozz-517) · [내 담당](#내-담당) · [설계와 검증](#설계와-검증)
+<p align="center">2026.11 – 2026.12 · 7인 팀 · C# 라인 컨트롤러 및 장비 연동</p>
 
-## 시연
+<p align="center"><a href="https://github.com/woozz-517">프로젝트 목록</a> · <a href="#demo">시연</a> · <a href="#role">담당 업무</a> · <a href="#design">설계</a> · <a href="#checks">검증</a> · <a href="#run">실행</a></p>
 
-![웨이퍼 모형 검사 라인의 컨베이어·로봇팔·AGV](docs/images/inspection-line.jpg)
+MiniFab은 웨이퍼 모형을 자동으로 공급하고, 검사 결과에 따라 적재하거나 불량 위치를 표시하는 라인입니다. **원판별 판정과 현재 위치를 따로 추적**해 앞선 원판이 마킹 중일 때도 빈 구간에 다음 원판을 투입할 수 있습니다.
 
-웨이퍼 모형을 자동 공급해 카메라로 검사합니다. 정상 원판은 로봇팔로 팔레트에 적재하고, 불량 원판은 보조 벨트로 이송해 불량 다이를 마킹한 뒤 수거합니다. 사진에는 로봇팔, 컨베이어, AGV 반출 경로가 보입니다.
+<a name="demo"></a>
 
-## 내 담당
+## 🎬 시연
 
-- **C# 라인 컨트롤러(R1)**에서 원판별 공정 상태와 여러 장의 연속 공급 조건을 관리했습니다. [원판 상태 추적](line_controller/Domain/ActiveWaferTracker.cs)
-- **장치 연동**을 맡아 MQTT 공용 메시지 타입과 명령·상태·응답 예제를 정리했고, 공급 장비의 USB 시리얼 응답 처리를 구현했습니다. [공통 통신 규격](contracts/)
-- **장애 복구**에 공급 결과 재조회와 MES 이벤트 미저장분 재전송을 구현했습니다. [공급 복구](line_controller/Application/IntegratedFeedRecovery.cs) · [MES 저장 처리](line_controller/Application/IntegratedMesStorage.cs)
+<table>
+<tr>
+<td width="50%" align="center"><a href="https://raw.githubusercontent.com/woozz-517/woozz-517/main/images/minifab-line-overview.jpg"><img src="https://raw.githubusercontent.com/woozz-517/woozz-517/main/images/minifab-line-overview.jpg" alt="공급기부터 적재 팔레트까지의 전체 배치" width="100%"></a></td>
+<td width="50%" align="center"><a href="docs/images/inspection-line.jpg"><img src="docs/images/inspection-line.jpg" alt="검사 벨트와 로봇팔, AGV 반출 경로" width="100%"></a></td>
+</tr>
+<tr><td align="center">공급기부터 적재 팔레트까지의 전체 배치</td><td align="center">검사 벨트와 로봇팔, AGV 반출 경로</td></tr>
+</table>
 
-## 설계와 검증
+[설비 근접 사진](docs/images/line-equipment.jpg) · [장비 없이 모의 운전하기](#run)
 
-### 연속 공급과 적재 확인
+| 검사 결과 | 로봇이 원판을 보내는 곳 | 후속 동작 |
+| --- | --- | --- |
+| 정상 · OK | A/B 팔레트 | 적재 후 AGV로 팔레트 반출 |
+| 불량 · NG | 보조 벨트 | CAM2로 위치를 확인하고 불량 다이를 마킹한 뒤 수거 |
+| 판정 불가 · UNKNOWN | 보조 벨트 | 마킹을 생략하고 수거 이력 기록 |
 
-로봇의 `ABOVE` 보고와 CAM3 픽업 위치 비움을 확인해 다음 공급을 판단합니다. 공급용 팔레트 빈칸 후보는 최대 20초 동안 유지하고, 실제 적재 위치는 최신 CAM3 결과로 다시 확인합니다.
+<a name="role"></a>
 
-### 응답 유실과 재전송
+## 👨‍💻 담당 업무
 
-공급 완료 응답이 유실되면 같은 명령 ID로 이미 실행된 결과를 조회해 중복 공급을 방지합니다. MES 저장 확인 전까지 이벤트를 로컬에 보관하고, 재전송 과정에서 중복과 내용 충돌을 구분합니다.
+라인 컨트롤러 **R1**을 맡았습니다. 카메라가 보낸 판정과 장비의 응답을 같은 원판에 연결하고 다음 동작을 결정합니다.
 
-### 공정 흐름과 검증
+| 담당 영역 | 구현 내용 | 코드 |
+| --- | --- | --- |
+| 공정 제어 | 원판마다 처리 ID를 발급하고 구간 점유 상태에 따라 최대 3장을 동시에 추적 | [상태 추적](line_controller/Domain/ActiveWaferTracker.cs) · [연속 공급](line_controller/Application/IntegratedConcurrentFeed.cs) |
+| 장비 통신 | MQTT 메시지 규격을 정리하고 WPF 운전 명령의 접수·완료·실패를 회신. 공급기는 USB 시리얼로 제어 | [메시지 규격](contracts/) · [WPF 연동](line_controller/Application/IntegratedWpf.cs) |
+| 장애 복구 | 공급 결과가 불확실하면 기존 명령을 조회하고, MES 저장 확인 전까지 생산 이벤트를 로컬에 보관 | [공급기 통신](line_controller/Infrastructure/Serial/IntegratedSerialR2.cs) · [MES 저장](line_controller/Application/IntegratedMesStorage.cs) |
 
-```text
-공급 → 주 벨트 → CAM1 다이 검사 → CAM3 위치·각도 확인 → 로봇 분기
-  OK      → A/B 팔레트 적재 → AGV 반출
-  NG      → 보조 벨트 → CAM2 위치 확인 → 불량 다이 마킹 → 수거
-  UNKNOWN → 보조 벨트 → 수거·기록
+<a name="design"></a>
+
+## ⚙️ 설계와 문제 해결
+
+### 공정과 제어 구조
+
+```mermaid
+flowchart LR
+    H["WPF 운전 화면"] <-->|MQTT| L["R1 라인 컨트롤러"]
+    L <-->|USB Serial| F["공급기"]
+    L <-->|MQTT| V["검사 카메라"]
+    L <-->|MQTT| R["로봇팔 · 마킹 · AGV"]
+    L --> E["로컬 미확인 이벤트"]
+    E --> M["MES"]
 ```
 
-- **라인 컨트롤러**는 장비 없이 단장·다장 공급 시나리오를 실행할 수 있습니다.
-- **MQTT 통합 시험**에서 픽업 위치 비움과 팔레트 상태에 따른 다장 공급 모의 시나리오 8건을 확인했습니다. [시험 코드](tests/line_integration/)
-- **WPF 설정 테스트** 4건을 별도로 확인했습니다. [설정 테스트](wpf_hmi/tests/WpfHmi.Tests/FieldSettingsTests.cs)
+CAM1은 다이를 검사하고 CAM3는 픽업 위치와 팔레트 상태를 확인합니다. R1은 원판의 적재나 수거가 끝날 때 해당 처리 건을 닫습니다. 뒤늦게 도착한 응답이 다음 원판의 상태를 바꾸는 일을 막기 위해서입니다.
 
-## 라인 컨트롤러 모의 실행
+### 비움 신호가 늦게 도착하면
+
+로봇이 현재 작업의 원판을 들어 올렸다는 `ABOVE` 신호를 보내면 픽업 위치에서 원판이 분리된 것으로 판단합니다. 이 신호가 없을 때는 로봇의 작업 상태와 CAM3의 비움 신호를 대조합니다. 예를 들어 이송 완료 후 뒤늦게 도착한 비움 신호가 이송 완료 전에 발생했다면, 완료 이후에 위치가 비었다는 근거로 쓰지 않습니다. [공급 조건 판정](line_controller/Application/IntegratedConcurrentFeed.cs#L96-L143)
+
+공급을 결정할 때 쓰는 팔레트 빈칸 후보는 최대 20초간 유지합니다. 실제 적재 전에는 해당 칸이 여전히 비어 있는지 다시 확인합니다.
+
+### 공급 완료 응답이 사라지면
+
+시간 초과 시점에는 이미 원판이 나왔을 수 있습니다. R1은 `FEED`를 다시 보내는 대신 같은 명령 ID로 결과를 조회합니다. **처리 완료와 공급기 준비 상태**가 모두 확인돼야 다음 단계로 진행합니다. MES 저장 응답이 유실된 경우에는 원래 이벤트 ID로 재전송해 중복과 내용 충돌을 구분합니다.
+
+<a name="checks"></a>
+
+## 🧪 검증과 한계
+
+| 검증 환경 | 확인한 내용 |
+| --- | --- |
+| 실물 한 장 운전 | 정상 원판 적재, 불량 다이 마킹과 수거, 재시작 후 남은 원판 처리 |
+| [MQTT 모의 통합 시험](tests/line_integration/Program.cs#L1716-L1761) | 완료·비움 신호의 순서가 달라지거나 비움 보고가 반복돼도 다음 원판은 한 번만 공급. 픽업과 팔레트 관련 8건 통과 |
+| [WPF 설정 시험](wpf_hmi/tests/WpfHmi.Tests/FieldSettingsTests.cs) | 기본·현장 환경 구분, 미입력 주소 차단, 로컬 설정 우선순위 등 4건 통과 |
+
+여러 장의 동시 처리는 모의 장치로 검증했습니다. 실제 라인의 연속 운전 처리량과 장시간 운전 안정성은 별도 측정이 필요합니다.
+
+### 🗂️ 코드 구성
+
+| 구성 | 기술과 용도 |
+| --- | --- |
+| [line_controller](line_controller/) · [contracts](contracts/) | C# · .NET 8 기반 상태 관리, MQTT 메시지와 시리얼 통신 |
+| [inspection](inspection/) · [marking](marking/) · [agv](agv/) | 영상 검사, 마킹 장치, 팔레트 이송 |
+| [wpf_hmi](wpf_hmi/) · [mes](mes/) | WPF 운전 화면과 생산 이력 관리, SQLite 저장 |
+
+<a name="run"></a>
+
+## 🚀 라인 컨트롤러 모의 실행
 
 .NET 8 SDK를 사용할 수 있는 환경에서 저장소 루트의 PowerShell에서 실행합니다.
 
@@ -55,6 +106,12 @@ dotnet run --project ./line_controller -- --multi-wafer-demo
 ```powershell
 dotnet build ./line_controller
 dotnet run --project ./tests/line_integration -- ./line_controller/bin/Debug/net8.0/LineController.dll --pickup-clearance-only
+```
+
+설정 시험은 Windows에서 실행합니다.
+
+```powershell
+dotnet test ./wpf_hmi/tests/WpfHmi.Tests/WpfHmi.Tests.csproj --filter "FullyQualifiedName~FieldSettingsTests"
 ```
 
 실제 장비 구성에는 브로커 주소, 시리얼 포트, 카메라 보정값, 로봇 티칭값이 필요합니다. 장비별 설정 예시는 소스 폴더에서 확인할 수 있습니다.
