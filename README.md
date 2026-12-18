@@ -54,15 +54,18 @@
 
 <a name="history"></a>
 
-### 🔗 팀 저장소 개발 이력
+### 🔗 주요 기능과 PR
 
-팀 개발 계정 [woozz517](https://github.com/woozz517) · [병합된 PR 전체 보기](https://github.com/smlee11-hash/Moble-Final-Team-Project/pulls?q=is%3Apr+is%3Amerged+author%3Awoozz517)
-
-| 변경 내용 | 작성한 커밋 | 병합된 PR |
+| 기능 | 변경 내용 | 팀 저장소 |
 | --- | --- | --- |
-| R1 라인 컨트롤러와 MQTT 통합 시험 추가 | [`4766834`](https://github.com/smlee11-hash/Moble-Final-Team-Project/commit/476683458cfb082534d5034c57d8bbd72953ba96) | [PR #4](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/4) |
-| 로트 시작 조건 확인과 원판 동시 이송 모의 시험 | [`555639e`](https://github.com/smlee11-hash/Moble-Final-Team-Project/commit/555639e05c284b2a774f22ea296bff2b2e1a615f) | [PR #30](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/30) |
-| 원판별 MES 기록과 AGV 교체 지연 경고 | [`544609e`](https://github.com/smlee11-hash/Moble-Final-Team-Project/commit/544609e9a96bd70468b0f857fb6aa3f763930f96) | [PR #33](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/33) |
+| 원판 동시 운전 | 검사·적재·마킹 중인 원판을 구분하고 다음 구간이 비면 이송 | [PR #103](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/103) |
+| AGV 팔레트 교체 | 한쪽 팔레트를 교체하는 동안 반대편에 빈칸이 있으면 적재 계속 | [PR #171](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/171) |
+| 공급 중단 복구 | 앞 원판을 제거한 뒤 남은 공급 건의 복구 절차를 WPF에 순서대로 표시 | [PR #178](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/178) |
+| 연속 공급 지연 개선 | 로봇이 카메라를 가리는 동안 다음 공급에 쓸 빈칸 정보를 유지 | [PR #180](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/180) |
+
+[woozz517](https://github.com/woozz517) 작성 커밋 · [라인 컨트롤러와 MQTT 통합 시험](https://github.com/smlee11-hash/Moble-Final-Team-Project/commit/476683458cfb082534d5034c57d8bbd72953ba96) · [원판별 MES 기록](https://github.com/smlee11-hash/Moble-Final-Team-Project/commit/544609e9a96bd70468b0f857fb6aa3f763930f96)
+
+[병합된 PR 전체 보기](https://github.com/smlee11-hash/Moble-Final-Team-Project/pulls?q=is%3Apr+is%3Amerged+author%3Awoozz517)
 
 <a name="design"></a>
 
@@ -84,11 +87,11 @@ CAM1은 원판의 다이를 검사하고 CAM3는 로봇이 원판을 집는 위�
 
 ### 로봇이 원판을 들었는데도 다음 공급이 멈춘 이유
 
-[연속 공급 시연](https://www.youtube.com/watch?v=eWcBXXi4GRo&t=103s)에서는 로봇이 원판을 들어 올리면 다음 원판이 나옵니다. [PR #168](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/168)에서 이 [픽업 신호](line_controller/Application/IntegratedConcurrentFeed.cs#L45-L119)를 받는 시점에 다음 공급 조건을 확인하도록 변경했습니다.
+[연속 공급 시연](https://www.youtube.com/watch?v=eWcBXXi4GRo&t=103s)에서는 로봇이 원판을 들어 올리면 다음 원판이 나옵니다. R1은 로봇이 복귀하기 전에 [픽업 신호](line_controller/Application/IntegratedConcurrentFeed.cs#L45-L119)를 받으면 다음 원판을 공급할 수 있는지 확인합니다.
 
 실물 운전 중에는 팔레트에 자리가 있는데도 공급이 보류됐습니다. 로그를 따라가 보니 CAM3가 마지막으로 빈칸을 확인한 뒤 로봇이 원판을 들기까지 **9.42초**가 걸린 사례가 있었습니다. 그사이 빈칸 정보의 유효 시간인 7초가 지나 있었습니다.
 
-[PR #180](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/180)에서 다음 원판을 공급할 때와 실제로 적재할 때의 판단 기준을 나눴습니다.
+이 지연을 줄이기 위해 다음 원판을 공급할 때와 실제로 적재할 때의 판단 기준을 나눴습니다.
 
 - **다음 원판 공급** · [픽업 명령을 등록한 시점부터](line_controller/Application/IntegratedRobotState.cs#L71-L93) 빈칸 후보를 최대 20초간 유지합니다. 칸이 찼거나 팔레트가 없어졌다는 보고가 오면 바로 취소합니다.
 - **정상 원판 적재** · [로봇에 적재 작업을 요청하기 전](line_controller/Application/IntegratedDevices.cs#L442-L453)에 CAM3의 유효한 빈칸 정보를 다시 확인하고 자리를 예약합니다.
