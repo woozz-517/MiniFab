@@ -6,9 +6,9 @@
 
 <p align="center">2026.11 – 2026.12 · 7인 팀 · C# 라인 컨트롤러 및 장비 연동</p>
 
-<p align="center"><a href="https://github.com/woozz-517">프로젝트 목록</a> · <a href="#demo">시연</a> · <a href="#role">담당 업무</a> · <a href="#history">개발 이력</a> · <a href="#design">설계</a> · <a href="#checks">검증</a> · <a href="#run">실행</a></p>
+<p align="center"><a href="https://github.com/woozz-517">프로젝트 목록</a> · <a href="#demo">시연</a> · <a href="#role">담당 업무</a> · <a href="#history">개발 이력</a> · <a href="#design">설계</a> · <a href="#checks">운전 기록</a> · <a href="#run">실행</a></p>
 
-MiniFab은 웨이퍼 모형을 자동으로 공급하고, 검사 결과에 따라 적재하거나 불량 위치를 표시하는 라인입니다. **원판별 판정과 현재 위치를 따로 추적**해 앞선 원판이 마킹 중일 때도 빈 구간에 다음 원판을 투입할 수 있습니다.
+카메라가 웨이퍼 모형을 검사하면 로봇팔이 정상 원판은 팔레트에, 불량 원판은 마킹용 벨트에 옮깁니다. 저는 **앞 원판을 처리하는 동안 다음 원판을 언제 투입할지** 판단하는 C# 라인 컨트롤러를 맡았습니다.
 
 <a name="demo"></a>
 
@@ -46,13 +46,11 @@ MiniFab은 웨이퍼 모형을 자동으로 공급하고, 검사 결과에 따�
 
 ## 👨‍💻 담당 업무
 
-라인 컨트롤러 **R1**을 맡았습니다. 카메라가 보낸 판정과 장비의 응답을 같은 원판에 연결하고 다음 동작을 결정합니다.
+주 벨트에서 한 장을 검사하는 동안 보조 벨트에서는 다른 한 장에 마킹을 할 수 있습니다. 라인 컨트롤러(R1)에서 원판마다 `cycleId`를 부여해 각 원판의 위치와 판정, 장비 응답을 구분했습니다.
 
-| 담당 영역 | 구현 내용 | 코드 |
-| --- | --- | --- |
-| 공정 제어 | 원판마다 처리 ID를 발급하고 구간 점유 상태에 따라 최대 3장을 동시에 추적 | [상태 추적](line_controller/Domain/ActiveWaferTracker.cs) · [연속 공급](line_controller/Application/IntegratedConcurrentFeed.cs) |
-| 장비 통신 | MQTT 메시지 규격을 정리하고 WPF 운전 명령의 접수·완료·실패를 회신. 공급기는 USB 시리얼로 제어 | [메시지 규격](contracts/) · [WPF 연동](line_controller/Application/IntegratedWpf.cs) |
-| 장애 복구 | 공급 결과가 불확실하면 기존 명령을 조회하고, MES 저장 확인 전까지 생산 이벤트를 로컬에 보관 | [공급기 통신](line_controller/Infrastructure/Serial/IntegratedSerialR2.cs) · [MES 저장](line_controller/Application/IntegratedMesStorage.cs) |
+- [원판 추적](line_controller/Domain/ActiveWaferTracker.cs)과 [연속 공급](line_controller/Application/IntegratedConcurrentFeed.cs) 로직에서 구간별로 원판이 있는지, 로봇이 어떤 작업을 하는지 확인합니다.
+- [MQTT 메시지 규격](contracts/)을 정리해 [WPF 운전 화면](line_controller/Application/IntegratedWpf.cs)에 명령의 접수·완료·실패 상태를 전달했습니다.
+- [공급기와의 USB 시리얼 통신](line_controller/Infrastructure/Serial/IntegratedSerialR2.cs)과 [MES 저장 확인 및 재전송](line_controller/Application/IntegratedMesStorage.cs)을 구현했습니다.
 
 <a name="history"></a>
 
@@ -82,42 +80,39 @@ flowchart LR
     E --> M["MES"]
 ```
 
-CAM1은 다이를 검사하고 CAM3는 픽업 위치와 팔레트 상태를 확인합니다. R1은 원판의 적재나 수거가 끝날 때 해당 처리 건을 닫습니다. 뒤늦게 도착한 응답이 다음 원판의 상태를 바꾸는 일을 막기 위해서입니다.
+CAM1은 원판의 다이를 검사하고 CAM3는 로봇이 원판을 집는 위치와 팔레트의 빈칸을 확인합니다. R1은 [로봇 명령 번호](line_controller/Application/IntegratedDevices.cs#L151-L161)로 응답을 해당 원판에 연결합니다.
 
-### 비움 신호가 늦게 도착하면
+### 로봇이 원판을 들었는데도 다음 공급이 멈춘 이유
 
-로봇이 현재 작업의 원판을 들어 올렸다는 `ABOVE` 신호를 보내면 픽업 위치에서 원판이 분리된 것으로 판단합니다. 이 신호가 없을 때는 로봇의 작업 상태와 CAM3의 비움 신호를 대조합니다. 예를 들어 이송 완료 후 뒤늦게 도착한 비움 신호가 이송 완료 전에 발생했다면, 완료 이후에 위치가 비었다는 근거로 쓰지 않습니다. [공급 조건 판정](line_controller/Application/IntegratedConcurrentFeed.cs#L96-L143)
+[연속 공급 시연](https://www.youtube.com/watch?v=eWcBXXi4GRo&t=103s)에서는 로봇이 원판을 들어 올리면 다음 원판이 나옵니다. [PR #168](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/168)에서 이 [픽업 신호](line_controller/Application/IntegratedConcurrentFeed.cs#L45-L119)를 받는 시점에 다음 공급 조건을 확인하도록 변경했습니다.
 
-[PR #168](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/168)에서 로봇이 원판을 들어 올린 시점에 다음 공급을 검토하도록 변경했습니다. 실물 운전 로그를 보니 CAM3가 팔레트 빈칸을 마지막으로 확인한 뒤 로봇이 원판을 들어 올릴 때까지 정상 원판은 9.42초, 불량 원판은 7.38초가 걸린 사례가 있었습니다. 두 경우 모두 기존 7초가 지나 빈칸 정보가 만료되면서 공급이 보류됐습니다.
+실물 운전 중에는 팔레트에 자리가 있는데도 공급이 보류됐습니다. 로그를 따라가 보니 CAM3가 마지막으로 빈칸을 확인한 뒤 로봇이 원판을 들기까지 **9.42초**가 걸린 사례가 있었습니다. 그사이 빈칸 정보의 유효 시간인 7초가 지나 있었습니다.
 
-[PR #180](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/180)에서는 **다음 공급을 판단할 때 쓰는 빈칸 후보만** 픽업 요청부터 최대 20초간 유지하도록 조정했습니다. 칸이 찼거나 팔레트가 없다는 보고가 오면 후보를 취소하고, 실제 적재 직전에는 최신 CAM3 결과로 빈칸을 다시 확인합니다.
+[PR #180](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/180)에서 다음 원판을 공급할 때와 실제로 적재할 때의 판단 기준을 나눴습니다.
 
-### 공급 완료 응답이 사라지면
+- **다음 원판 공급** · [픽업 명령을 등록한 시점부터](line_controller/Application/IntegratedRobotState.cs#L71-L93) 빈칸 후보를 최대 20초간 유지합니다. 칸이 찼거나 팔레트가 없어졌다는 보고가 오면 바로 취소합니다.
+- **정상 원판 적재** · [로봇에 적재 작업을 요청하기 전](line_controller/Application/IntegratedDevices.cs#L442-L453)에 CAM3의 유효한 빈칸 정보를 다시 확인하고 자리를 예약합니다.
 
-시간 초과 시점에는 이미 원판이 나왔을 수 있습니다. R1은 `FEED`를 다시 보내는 대신 같은 명령 ID로 결과를 조회합니다. **처리 완료와 공급기 준비 상태**가 모두 확인돼야 다음 단계로 진행합니다. MES 저장 응답이 유실된 경우에는 원래 이벤트 ID로 재전송해 중복과 내용 충돌을 구분합니다.
+### 공급기 응답이 끊겼을 때
+
+공급기가 이미 원판을 내보낸 상태에서 `FEED`를 한 번 더 보내면 두 장이 연달아 나올 수 있습니다. 그래서 응답이 늦어지면 [같은 명령 번호로 처리 결과를 조회](line_controller/Infrastructure/Serial/IntegratedSerialR2.cs#L47-L62)합니다. 공급 완료와 다음 작업 준비 상태가 모두 확인돼야 진행합니다.
 
 <a name="checks"></a>
 
-## 🧪 검증과 한계
+## 🧪 운전 기록과 모의 시험
 
-### 실물 라인에서 원판을 추적한 결과
+실물 라인에서는 주 벨트와 보조 벨트에 원판이 한 장씩 있을 때 두 장의 위치와 판정을 동시에 추적했습니다. [MQTT 모의 시험](tests/line_integration/Program.cs#L1824-L1878)에서는 픽업 요청 8초 뒤에 `AT_PICK_ABOVE` 신호가 도착하면 다음 공급을 허용하고, 21초 뒤에 도착하거나 팔레트가 사라지면 공급을 보류하는 동작을 확인했습니다.
 
-2026년 12월 9일 실물 운전에서 [공급기 출구 통과](line_controller/Application/IntegratedLine.cs#L733)부터 [검사 결과 기록](line_controller/Application/IntegratedDevices.cs#L319)까지 **평균 4.43초**가 걸렸습니다. R1의 MQTT 로그에서 같은 `cycleId`를 가진 두 이벤트의 기록 시각을 비교했습니다.
+<details>
+<summary>실물 운전 로그의 측정 구간과 추가 시험</summary>
 
-| 확인 항목 | 실물 운전 로그 |
-| --- | --- |
-| `EXIT_IR` → `INSPECTION_RESULT` | 원판 6장 기준 최단 4.121초, 최장 4.695초 |
-| CAM1 판정 | 정상 1장, 불량 4장, 판정 불가 1장 |
-| 동시 추적 | 주 벨트와 보조 벨트에서 각각 1장씩, 최대 2장 확인 |
+2026년 12월 9일 MQTT 로그에서 원판 6장의 `cycleId`별로 [공급기 출구 통과](line_controller/Application/IntegratedLine.cs#L733)와 [검사 결과 기록](line_controller/Application/IntegratedDevices.cs#L319) 시각을 비교했습니다. 벨트 이송을 포함해 평균 4.43초가 걸렸습니다. 이 구간은 적재·수거 전에 끝나므로 라인 전체의 처리량을 나타내지는 않습니다.
 
-측정 구간에는 벨트 이송이 포함됩니다. 불량 4장은 수거했지만 마킹 결과는 확인되지 않았고, 판정 불가 1장은 도착 신호를 확인하지 못해 운전을 보류했습니다. 이 기록만으로는 3장 동시 운전의 처리량을 알 수 없습니다.
+이 운전에서 정상 1장, 불량 4장, 판정 불가 1장이 기록됐습니다. 불량 4장은 수거했지만 마킹 결과는 확인되지 않았고, 판정 불가 1장은 도착 신호가 없어 운전을 보류했습니다.
 
-### 공개 코드로 재실행한 시험
+[신호 순서와 중복 공급 시험](tests/line_integration/Program.cs#L1716-L1761) · [WPF 현장 설정 시험](wpf_hmi/tests/WpfHmi.Tests/FieldSettingsTests.cs) · [실행 방법](#run)
 
-| 시험 | 결과 | 확인한 동작 |
-| --- | ---: | --- |
-| [MQTT 모의 장치](tests/line_integration/Program.cs#L1716-L1878) | 8건 통과 | 신호 순서 변경 시 중복 공급 방지. 픽업 요청 8초 후 공급 허용, 21초 후 또는 팔레트 부재 시 공급 보류 |
-| [WPF 설정](wpf_hmi/tests/WpfHmi.Tests/FieldSettingsTests.cs) | 4건 통과 | 기본·현장 환경 구분, 미입력 주소 차단, 로컬 설정 우선순위 확인 |
+</details>
 
 ### 🗂️ 코드 구성
 
