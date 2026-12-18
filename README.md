@@ -6,7 +6,7 @@
 
 <p align="center">2026.11 – 2026.12 · 7인 팀 · C# 라인 컨트롤러 및 장비 연동</p>
 
-<p align="center"><a href="https://github.com/woozz-517">프로젝트 목록</a> · <a href="#demo">시연</a> · <a href="#role">담당 업무</a> · <a href="#design">설계</a> · <a href="#checks">검증</a> · <a href="#run">실행</a></p>
+<p align="center"><a href="https://github.com/woozz-517">프로젝트 목록</a> · <a href="#demo">시연</a> · <a href="#role">담당 업무</a> · <a href="#history">개발 이력</a> · <a href="#design">설계</a> · <a href="#checks">검증</a> · <a href="#run">실행</a></p>
 
 MiniFab은 웨이퍼 모형을 자동으로 공급하고, 검사 결과에 따라 적재하거나 불량 위치를 표시하는 라인입니다. **원판별 판정과 현재 위치를 따로 추적**해 앞선 원판이 마킹 중일 때도 빈 구간에 다음 원판을 투입할 수 있습니다.
 
@@ -42,6 +42,18 @@ MiniFab은 웨이퍼 모형을 자동으로 공급하고, 검사 결과에 따�
 | 장비 통신 | MQTT 메시지 규격을 정리하고 WPF 운전 명령의 접수·완료·실패를 회신. 공급기는 USB 시리얼로 제어 | [메시지 규격](contracts/) · [WPF 연동](line_controller/Application/IntegratedWpf.cs) |
 | 장애 복구 | 공급 결과가 불확실하면 기존 명령을 조회하고, MES 저장 확인 전까지 생산 이벤트를 로컬에 보관 | [공급기 통신](line_controller/Infrastructure/Serial/IntegratedSerialR2.cs) · [MES 저장](line_controller/Application/IntegratedMesStorage.cs) |
 
+<a name="history"></a>
+
+### 🔗 팀 저장소 개발 이력
+
+팀 개발 계정 [woozz517](https://github.com/woozz517) · [병합된 PR 전체 보기](https://github.com/smlee11-hash/Moble-Final-Team-Project/pulls?q=is%3Apr+is%3Amerged+author%3Awoozz517)
+
+| 변경 내용 | 작성한 커밋 | 병합된 PR |
+| --- | --- | --- |
+| R1 라인 컨트롤러와 MQTT 통합 시험 추가 | [`4766834`](https://github.com/smlee11-hash/Moble-Final-Team-Project/commit/476683458cfb082534d5034c57d8bbd72953ba96) | [PR #4](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/4) |
+| 로트 시작 조건 확인과 원판 동시 이송 모의 시험 | [`555639e`](https://github.com/smlee11-hash/Moble-Final-Team-Project/commit/555639e05c284b2a774f22ea296bff2b2e1a615f) | [PR #30](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/30) |
+| 원판별 MES 기록과 AGV 교체 지연 경고 | [`544609e`](https://github.com/smlee11-hash/Moble-Final-Team-Project/commit/544609e9a96bd70468b0f857fb6aa3f763930f96) | [PR #33](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/33) |
+
 <a name="design"></a>
 
 ## ⚙️ 설계와 문제 해결
@@ -64,7 +76,9 @@ CAM1은 다이를 검사하고 CAM3는 픽업 위치와 팔레트 상태를 확�
 
 로봇이 현재 작업의 원판을 들어 올렸다는 `ABOVE` 신호를 보내면 픽업 위치에서 원판이 분리된 것으로 판단합니다. 이 신호가 없을 때는 로봇의 작업 상태와 CAM3의 비움 신호를 대조합니다. 예를 들어 이송 완료 후 뒤늦게 도착한 비움 신호가 이송 완료 전에 발생했다면, 완료 이후에 위치가 비었다는 근거로 쓰지 않습니다. [공급 조건 판정](line_controller/Application/IntegratedConcurrentFeed.cs#L96-L143)
 
-공급을 결정할 때 쓰는 팔레트 빈칸 후보는 최대 20초간 유지합니다. 실제 적재 전에는 해당 칸이 여전히 비어 있는지 다시 확인합니다.
+[PR #168](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/168)에서 로봇이 원판을 들어 올린 시점에 다음 공급을 검토하도록 변경했습니다. 실물 운전 로그를 보니 CAM3가 팔레트 빈칸을 마지막으로 확인한 뒤 로봇이 원판을 들어 올릴 때까지 정상 원판은 9.42초, 불량 원판은 7.38초가 걸린 사례가 있었습니다. 두 경우 모두 기존 7초가 지나 빈칸 정보가 만료되면서 공급이 보류됐습니다.
+
+[PR #180](https://github.com/smlee11-hash/Moble-Final-Team-Project/pull/180)에서는 **다음 공급을 판단할 때 쓰는 빈칸 후보만** 픽업 요청부터 최대 20초간 유지하도록 조정했습니다. 칸이 찼거나 팔레트가 없다는 보고가 오면 후보를 취소하고, 실제 적재 직전에는 최신 CAM3 결과로 빈칸을 다시 확인합니다.
 
 ### 공급 완료 응답이 사라지면
 
