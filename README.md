@@ -14,6 +14,18 @@ MiniFab은 웨이퍼 모형을 자동으로 공급하고, 검사 결과에 따�
 
 ## 🎬 시연
 
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=eWcBXXi4GRo"><img src="docs/images/demo-preview.jpg" alt="MiniFab 시연 영상 재생 · WPF 운전 화면과 실제 검사 라인에서 원판을 연속 공급하는 장면" width="640"></a><br>
+  <a href="https://www.youtube.com/watch?v=eWcBXXi4GRo"><strong>▶ YouTube에서 전체 시연 보기 · 08:39</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=eWcBXXi4GRo&amp;t=103s">01:43 원판 연속 공급</a> ·
+  <a href="https://www.youtube.com/watch?v=eWcBXXi4GRo&amp;t=137s">02:17 AGV 팔레트 교체</a> ·
+  <a href="https://www.youtube.com/watch?v=eWcBXXi4GRo&amp;t=175s">02:55 불량 판정과 마킹</a> ·
+  <a href="https://www.youtube.com/watch?v=eWcBXXi4GRo&amp;t=466s">07:46 MES 생산 실적</a>
+</p>
+
 <table>
 <tr>
 <td width="50%" align="center"><a href="https://raw.githubusercontent.com/woozz-517/woozz-517/main/images/minifab-line-overview.jpg"><img src="https://raw.githubusercontent.com/woozz-517/woozz-517/main/images/minifab-line-overview.jpg" alt="공급기부터 적재 팔레트까지의 전체 배치" width="100%"></a></td>
