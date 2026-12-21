@@ -1,4 +1,4 @@
-<h1 align="center">🏭 MiniFab</h1>
+<h1 align="center">🏭 MiniFab — C#·WPF 기반 웨이퍼 모형 검사·분류 라인 통합 제어 시스템</h1>
 
 <p align="center"><strong>웨이퍼 모형 자동 검사·분류 라인</strong></p>
 
