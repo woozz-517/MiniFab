@@ -121,7 +121,11 @@
 
 ## 🚀 라인 컨트롤러 모의 실행
 
-.NET 8 SDK를 사용할 수 있는 환경에서 저장소 루트의 PowerShell에서 실행합니다.
+**권장 환경** · Windows x64, .NET 10 SDK, .NET 8 데스크톱 런타임
+
+라인 컨트롤러는 `net8.0`을 대상으로 합니다. SDK `8.0.428`에서는 빌드가 실패했고, SDK `10.0.403`에서 모의 운전과 통합 시험을 확인했습니다.
+
+저장소 루트에서 PowerShell을 열고 다음 명령을 실행합니다.
 
 ```powershell
 dotnet run --project ./line_controller -- --wafer-demo
