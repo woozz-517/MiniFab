@@ -39,14 +39,14 @@
 | 검사 결과 | 로봇이 원판을 보내는 곳 | 후속 동작 |
 | --- | --- | --- |
 | 정상 · OK | A/B 팔레트 | 적재 후 AGV로 팔레트 반출 |
-| 불량 · NG | 보조 벨트 | CAM2로 위치를 확인하고 불량 다이를 마킹한 뒤 수거 |
+| 불량 · NG | 보조 벨트 | 마킹용 카메라로 위치를 확인하고 불량 다이를 마킹한 뒤 수거 |
 | 판정 불가 · UNKNOWN | 보조 벨트 | 마킹을 생략하고 수거 이력 기록 |
 
 <a name="role"></a>
 
 ## 👨‍💻 담당 업무
 
-주 벨트에서 한 장을 검사하는 동안 보조 벨트에서는 다른 한 장에 마킹을 할 수 있습니다. 라인 컨트롤러(R1)에서 원판마다 `cycleId`를 부여해 각 원판의 위치와 판정, 장비 응답을 구분했습니다.
+주 벨트에서 한 장을 검사하는 동안 보조 벨트에서는 다른 한 장에 마킹을 할 수 있습니다. 라인 컨트롤러에서 원판마다 `cycleId`를 부여해 각 원판의 위치와 판정, 장비 응답을 구분했습니다.
 
 - [원판 추적](line_controller/Domain/ActiveWaferTracker.cs)과 [연속 공급](line_controller/Application/IntegratedConcurrentFeed.cs) 로직에서 구간별로 원판이 있는지, 로봇이 어떤 작업을 하는지 확인합니다.
 - [MQTT 메시지 규격](contracts/)을 정리해 [WPF 운전 화면](line_controller/Application/IntegratedWpf.cs)에 명령의 접수·완료·실패 상태를 전달했습니다.
@@ -73,28 +73,20 @@
 
 ### 공정과 제어 구조
 
-```mermaid
-flowchart LR
-    H["WPF 운전 화면"] <-->|MQTT| L["R1 라인 컨트롤러"]
-    L <-->|USB Serial| F["공급기"]
-    L <-->|MQTT| V["검사 카메라"]
-    L <-->|MQTT| R["로봇팔 · 마킹 · AGV"]
-    L --> E["로컬 미확인 이벤트"]
-    E --> M["MES"]
-```
+![C# 라인 제어기와 공급기, 검사 카메라, 로봇팔, 마킹 장치, AGV 및 MES 사이의 명령과 상태 신호](docs/images/line-controller-communication.png)
 
-CAM1은 원판의 다이를 검사하고 CAM3는 로봇이 원판을 집는 위치와 팔레트의 빈칸을 확인합니다. R1은 [로봇 명령 번호](line_controller/Application/IntegratedDevices.cs#L151-L161)로 응답을 해당 원판에 연결합니다.
+다이 검사 카메라는 원판의 다이를 검사하고 위치 카메라는 로봇이 원판을 집는 위치와 팔레트의 빈칸을 확인합니다. 라인 제어기는 [로봇 명령 번호](line_controller/Application/IntegratedDevices.cs#L151-L161)로 응답을 해당 원판에 연결합니다.
 
 ### 로봇이 원판을 들었는데도 다음 공급이 멈춘 이유
 
-[연속 공급 시연](https://www.youtube.com/watch?v=eWcBXXi4GRo&t=103s)에서는 로봇이 원판을 들어 올리면 다음 원판이 나옵니다. R1은 로봇이 복귀하기 전에 [픽업 신호](line_controller/Application/IntegratedConcurrentFeed.cs#L45-L119)를 받으면 다음 원판을 공급할 수 있는지 확인합니다.
+[연속 공급 시연](https://www.youtube.com/watch?v=eWcBXXi4GRo&t=103s)에서는 로봇이 원판을 들어 올리면 다음 원판이 나옵니다. 라인 제어기는 로봇이 복귀하기 전에 [픽업 신호](line_controller/Application/IntegratedConcurrentFeed.cs#L45-L119)를 받으면 다음 원판을 공급할 수 있는지 확인합니다.
 
-실물 운전 중에는 팔레트에 자리가 있는데도 공급이 보류됐습니다. 로그를 따라가 보니 CAM3가 마지막으로 빈칸을 확인한 뒤 로봇이 원판을 들기까지 **9.42초**가 걸린 사례가 있었습니다. 그사이 빈칸 정보의 유효 시간인 7초가 지나 있었습니다.
+실물 운전 중에는 팔레트에 자리가 있는데도 공급이 보류됐습니다. 로그를 따라가 보니 위치 카메라가 마지막으로 빈칸을 확인한 뒤 로봇이 원판을 들기까지 **9.42초**가 걸린 사례가 있었습니다. 그사이 빈칸 정보의 유효 시간인 7초가 지나 있었습니다.
 
 이 지연을 줄이기 위해 다음 원판을 공급할 때와 실제로 적재할 때의 판단 기준을 나눴습니다.
 
 - **다음 원판 공급** · [픽업 명령을 등록한 시점부터](line_controller/Application/IntegratedRobotState.cs#L71-L93) 빈칸 후보를 최대 20초간 유지합니다. 칸이 찼거나 팔레트가 없어졌다는 보고가 오면 바로 취소합니다.
-- **정상 원판 적재** · [로봇에 적재 작업을 요청하기 전](line_controller/Application/IntegratedDevices.cs#L442-L453)에 CAM3의 유효한 빈칸 정보를 다시 확인하고 자리를 예약합니다.
+- **정상 원판 적재** · [로봇에 적재 작업을 요청하기 전](line_controller/Application/IntegratedDevices.cs#L442-L453)에 위치 카메라의 유효한 빈칸 정보를 다시 확인하고 자리를 예약합니다.
 
 ### 공급기 응답이 끊겼을 때
 
