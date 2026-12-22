@@ -1,7 +1,5 @@
 <h1 align="center">🏭 MiniFab — C#·WPF 기반 웨이퍼 모형 검사·분류 라인 통합 제어 시스템</h1>
 
-<p align="center"><strong>웨이퍼 모형 자동 검사·분류 라인</strong></p>
-
 <p align="center"><img alt="C#" src="https://img.shields.io/badge/C%23-512BD4?style=flat&amp;logo=dotnet&amp;logoColor=white"> <img alt=".NET 8" src="https://img.shields.io/badge/.NET%208-512BD4?style=flat&amp;logo=dotnet&amp;logoColor=white"> <img alt="MQTT" src="https://img.shields.io/badge/MQTT-660066?style=flat&amp;logo=mqtt&amp;logoColor=white"> <img alt="WPF" src="https://img.shields.io/badge/WPF-165A91?style=flat&amp;logo=dotnet&amp;logoColor=white"> <img alt="SQLite" src="https://img.shields.io/badge/SQLite-135879?style=flat&amp;logo=sqlite&amp;logoColor=white"></p>
 
 <p align="center">2026.11 – 2026.12 · 7인 팀 · C# 라인 컨트롤러 및 장비 연동</p>
